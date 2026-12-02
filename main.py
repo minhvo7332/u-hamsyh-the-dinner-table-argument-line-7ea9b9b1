@@ -1,31 +1,42 @@
-#!/usr/bin/env python3
-"""The Dinner Table Argument Line — make.fun entry (program/v1).
+"""The Dinner Table Argument Line.
 
-Writes one single-sentence unpopular food opinion to /output/entry.txt.
-The line is the product; the program is deliberately trivial so the
-graded artifact is exactly the text below, byte for byte.
+A tiny deterministic entry for the make.fun bounty of the same name.
+It writes one unpopular food opinion -- a single sharp sentence -- to
+``entry.txt`` inside the output directory, and nothing else.
 """
 
 import os
-import sys
+from pathlib import Path
+
 
 LINE = "If it needs sauce to be edible, the cook failed, and the sauce is just an apology in a bottle."
 
+MAX_CHARS = 180
+MAX_WORDS = 25
 
-def main() -> int:
-    # Gate: /output/entry.txt must be UTF-8 text of 1 to 180 characters,
-    # not only white space; one sentence, one line, <= 25 words.
-    assert 1 <= len(LINE) <= 180, f"line is {len(LINE)} chars"
-    assert len(LINE.split()) <= 25, f"line is {len(LINE.split())} words"
-    assert LINE.strip() == LINE and "\n" not in LINE
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(LINE)
-    os.chmod(path, 0o644)
-    return 0
+
+def check_line(text: str) -> None:
+    """Enforce the bounty gate before anything is written."""
+    assert 1 <= len(text) <= MAX_CHARS, "line must be 1-180 characters"
+    assert len(text.split()) <= MAX_WORDS, "line must be at most 25 words"
+    assert "\n" not in text and "\r" not in text, "line must be a single line"
+    assert text == text.strip(), "line must have no leading/trailing whitespace"
+
+
+def main() -> Path:
+    """Validate the line, then write it out exactly as-is.
+
+    Returns the path written. ``write_text`` adds no newline, so the
+    file holds exactly the line -- 94 characters, nothing more.
+    """
+    check_line(LINE)
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "entry.txt"
+    target.write_text(LINE, encoding="utf-8")
+    os.chmod(target, 0o644)
+    return target
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
